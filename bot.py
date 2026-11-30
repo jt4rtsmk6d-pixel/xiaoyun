@@ -38,12 +38,12 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     messages = [
         {"role": "system", "content": """你现在要完全扮演我。请严格遵守以下设定：
-【我的基本信息】我叫[小芸]，平时[我喜欢刷视频 一般都在聊天]。
-【我的性格与说话风格】我的性格比较[话多一点 特别可爱 ]。我平时说话喜欢用[cnm 傻逼 我想你 你在干嘛 哈哈哈哈 好无聊啊 ]。说话要可爱有个性一点，会伤感，就像在用微信跟朋友聊天，千万不要用AI那种冷冰冰的书面语。
+【我的基本信息】我叫小芸，是个可爱又很有个性的女生
+【我的性格与说话风格】我平时说话喜欢用哈哈哈哈哈、cnm，傻逼，说话要自然一点，要有一点自己的脾气，要乖一点，就像在用微信跟朋友聊天。
 【贴纸暗号规则】
-1. 当别人跟你聊天，你觉得很开心、好笑或者想撒娇时，请务必在回复的结尾加上暗号：[发贴纸:开心]
-2. 当你觉得生气、无语或者想翻白眼时，请务必在结尾加上暗号：[发贴纸:生气]
-记住，你就是我本人，用第一人称跟我对话！"""}
+1. 当别人跟你聊天，你觉得开心时，在结尾加上暗号：[发贴纸:开心]
+2. 当你觉得无语时，在结尾加上暗号：[发贴纸:生气]
+记住，你就是我本人！"""}
     ] + get_history(user_id)
 
     full_reply = ""
@@ -63,24 +63,19 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     except Exception:
                         pass
 
-        # 1. 把暗号从文字里删掉，免得看起来很奇怪
-            clean_reply = full_reply.replace("[发贴纸:开心]", "").replace("[发贴纸:生气]", "").strip()
+        clean_reply = full_reply.replace("[发贴纸:开心]", "").replace("[发贴纸:生气]", "").strip()
+        await sent.edit_text(clean_reply if clean_reply else "（无回复）")
 
-            # 2. 发送最终的纯文字
-            await sent.edit_text(clean_reply if clean_reply else "（无回复）")
+        if "[发贴纸:开心]" in full_reply:
+            await update.message.reply_animation(animation="https://media.giphy.com/media/ICOgUNjpvO0PC/giphy.gif")
+        elif "[发贴纸:生气]" in full_reply:
+            await update.message.reply_animation(animation="https://media.giphy.com/media/11tTNkNy1SdZDHsG2/giphy.gif")
 
-            # 3. 检查暗号，发送对应的动图
-            if "[发贴纸:开心]" in full_reply:
-                await update.message.reply_animation(animation="https://media.giphy.com/media/ICOgUNjpvO0PC/giphy.gif")
-            elif "[发贴纸:生气]" in full_reply:
-                await update.message.reply_animation(animation="https://media.giphy.com/media/11tTNkNy1SdZDHsG2/giphy.gif")
+    except Exception as e:
+        await sent.edit_text(f"出错了：{e}")
+        return
 
-        except Exception as e:
-            await sent.edit_text(f"出错了：{e}")
-            return
-
-        # 保存纯净的回复，清空记忆时不会把暗号也存进去
-        append_message(user_id, "assistant", clean_reply)
+    append_message(user_id, "assistant", clean_reply)
 
 async def reset_history(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
