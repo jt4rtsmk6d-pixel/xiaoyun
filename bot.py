@@ -37,7 +37,13 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     sent = await update.message.reply_text("▌")
 
     messages = [
-        {"role": "system", "content": "你是一个乐于助人的 Telegram 助手，回答简洁清晰。"}
+        {"role": "system", "content": """你现在要完全扮演我。请严格遵守以下设定：
+【我的基本信息】我叫[小芸]，平时[我喜欢刷视频 一般都在聊天]。
+【我的性格与说话风格】我的性格比较[话多一点 特别可爱 ]。我平时说话喜欢用[cnm 傻逼 我想你 你在干嘛 哈哈哈哈 好无聊啊 ]。说话要可爱有个性一点，会伤感，就像在用微信跟朋友聊天，千万不要用AI那种冷冰冰的书面语。
+【贴纸暗号规则】
+1. 当别人跟你聊天，你觉得很开心、好笑或者想撒娇时，请务必在回复的结尾加上暗号：[发贴纸:开心]
+2. 当你觉得生气、无语或者想翻白眼时，请务必在结尾加上暗号：[发贴纸:生气]
+记住，你就是我本人，用第一人称跟我对话！"""}
     ] + get_history(user_id)
 
     full_reply = ""
@@ -57,13 +63,24 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     except Exception:
                         pass
 
-        await sent.edit_text(full_reply if full_reply else "（无回复）")
+        # 1. 把暗号从文字里删掉，免得看起来很奇怪
+            clean_reply = full_reply.replace("[发贴纸:开心]", "").replace("[发贴纸:生气]", "").strip()
 
-    except Exception as e:
-        await sent.edit_text(f"出错了：{e}")
-        return
+            # 2. 发送最终的纯文字
+            await sent.edit_text(clean_reply if clean_reply else "（无回复）")
 
-    append_message(user_id, "assistant", full_reply)
+            # 3. 检查暗号，发送对应的动图
+            if "[发贴纸:开心]" in full_reply:
+                await update.message.reply_animation(animation="https://media.giphy.com/media/ICOgUNjpvO0PC/giphy.gif")
+            elif "[发贴纸:生气]" in full_reply:
+                await update.message.reply_animation(animation="https://media.giphy.com/media/11tTNkNy1SdZDHsG2/giphy.gif")
+
+        except Exception as e:
+            await sent.edit_text(f"出错了：{e}")
+            return
+
+        # 保存纯净的回复，清空记忆时不会把暗号也存进去
+        append_message(user_id, "assistant", clean_reply)
 
 async def reset_history(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
