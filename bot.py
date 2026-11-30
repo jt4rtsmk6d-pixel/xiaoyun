@@ -63,13 +63,18 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     except Exception:
                         pass
 
+        # 1. 提取干净的文字并发送
         clean_reply = full_reply.replace("[发贴纸:开心]", "").replace("[发贴纸:生气]", "").strip()
         await sent.edit_text(clean_reply if clean_reply else "（无回复）")
 
-        if "[发贴纸:开心]" in full_reply:
-            await update.message.reply_animation(animation="https://media.giphy.com/media/ICOgUNjpvO0PC/giphy.gif")
-        elif "[发贴纸:生气]" in full_reply:
-            await update.message.reply_animation(animation="https://media.giphy.com/media/11tTNkNy1SdZDHsG2/giphy.gif")
+        # 2. 独立的安全发送图片模块（就算图片报错，文字已经发出去了，不会显示“出错了”）
+        try:
+            if "[发贴纸:开心]" in full_reply:
+                await update.message.reply_animation(animation="https://media.giphy.com/media/ICOgUNjpvO0PC/giphy.gif")
+            elif "[发贴纸:生气]" in full_reply:
+                await update.message.reply_animation(animation="https://media.giphy.com/media/11tTNkNy1SdZDHsG2/giphy.gif")
+        except Exception as img_error:
+            print(f"图片发送失败，但不影响文字：{img_error}")
 
     except Exception as e:
         await sent.edit_text(f"出错了：{e}")
